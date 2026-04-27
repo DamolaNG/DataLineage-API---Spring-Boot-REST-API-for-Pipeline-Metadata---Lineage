@@ -1,0 +1,35 @@
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: datalineage
+      POSTGRES_USER: datalineage
+      POSTGRES_PASSWORD: datalineage
+    ports:
+      - "${POSTGRES_HOST_PORT:-5433}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U datalineage -d datalineage"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/datalineage
+      SPRING_DATASOURCE_USERNAME: datalineage
+      SPRING_DATASOURCE_PASSWORD: datalineage
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  pgdata:
